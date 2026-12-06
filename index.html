@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en" data-theme="kitasan">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; object-src 'none'; form-action 'none'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'"
+    />
+    <meta name="description" content="A local dark-themed Team Trials planner for Uma Musume: Pretty Derby, with Global, Japan, Korea, and Taiwan release data, chibi characters, portrait collection, and aptitude filters." />
+    <meta name="theme-color" content="#0a0a0c" />
+    <title>Team Trials Builder — Uma Musume</title>
+    <link rel="icon" type="image/png" href="assets/chibi/112901.png?v=crop1" />
+    <style>
+      html[data-i18n-booting] body > * {
+        visibility: hidden;
+      }
+    </style>
+    <noscript>
+      <style>
+        html[data-i18n-booting] body > * {
+          visibility: visible;
+        }
+      </style>
+    </noscript>
+    <script>
+      try {
+        // Pick the language before the first paint. src/app.js mirrors this
+        // primary-language check when no saved choice is available.
+        var languageKey = "uma-tt-language";
+        var savedLanguage = localStorage.getItem(languageKey);
+        var language =
+          ["en", "ja", "zh", "ko"].indexOf(savedLanguage) >= 0
+            ? savedLanguage
+            : "";
+        if (!language) {
+          var primaryLanguage = String(
+            (navigator.languages && navigator.languages[0]) ||
+              navigator.language ||
+              "",
+          ).toLowerCase();
+          language =
+            primaryLanguage.indexOf("ja") === 0
+              ? "ja"
+              : primaryLanguage.indexOf("ko") === 0
+                ? "ko"
+                : primaryLanguage.indexOf("zh") === 0
+                  ? "zh"
+                  : "en";
+        }
+        window.__UMA_INITIAL_LANG__ = language;
+        document.documentElement.lang =
+          { en: "en", ja: "ja", zh: "zh-Hant", ko: "ko" }[language] || "en";
+        document.documentElement.setAttribute("data-lang", language);
+        document.documentElement.setAttribute("data-i18n-booting", "1");
+        document.title = {
+          en: "Team Trials Builder — Uma Musume",
+          ja: "チームトライアルビルダー — ウマ娘",
+          zh: "隊伍試煉建構器 — 賽馬娘",
+          ko: "팀 트라이얼 빌더 — 우마무스메",
+        }[language];
+        window.setTimeout(function () {
+          document.documentElement.removeAttribute("data-i18n-booting");
+        }, 4000);
+        var savedTheme = localStorage.getItem("uma-tt-theme");
+        if (["turf", "gold", "midnight", "violet", "teal", "race-day", "kitasan", "daylight", "sakura", "mint", "crimson", "cap"].indexOf(savedTheme) >= 0) {
+          document.documentElement.setAttribute("data-theme", savedTheme);
+        }
+        if (localStorage.getItem("uma-tt-colorblind") === "1") {
+          document.documentElement.setAttribute("data-colorblind", "true");
+        }
+        var rawBuilder = localStorage.getItem("uma-tt-builder.v1");
+        var savedBuilder = rawBuilder ? JSON.parse(rawBuilder) : null;
+        var savedUi = savedBuilder && savedBuilder.ui ? savedBuilder.ui : {};
+        var savedLayout = ["side", "overlay"].indexOf(savedUi.collectionLayout) >= 0
+          ? savedUi.collectionLayout
+          : (window.innerWidth >= 1360 ? "side" : "overlay");
+        document.documentElement.setAttribute("data-collection-layout", savedLayout);
+        var savedWidth = savedLayout === "overlay"
+          ? (Number(savedUi.overlayWidth) || 980)
+          : (Number(savedUi.sidebarWidth) || 500);
+        savedWidth = savedLayout === "overlay"
+          ? Math.min(1200, Math.max(480, savedWidth))
+          : Math.min(700, Math.max(340, savedWidth));
+        document.documentElement.style.setProperty("--sidebar-width", savedWidth + "px");
+        var visiblePanelWidth = Math.min(savedWidth, window.innerWidth || savedWidth);
+        var savedColumns = savedLayout === "overlay"
+          ? (visiblePanelWidth >= 900 ? 4 : visiblePanelWidth >= 720 ? 3 : visiblePanelWidth >= 480 ? 2 : 1)
+          : (visiblePanelWidth >= 650 ? 3 : visiblePanelWidth >= 440 ? 2 : 1);
+        document.documentElement.style.setProperty("--collection-columns", String(savedColumns));
+        if (["bottom", "top", "off"].indexOf(savedUi.toastMode) >= 0) {
+          document.documentElement.setAttribute("data-toast", savedUi.toastMode);
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="src/styles.css" />
+    <link rel="stylesheet" href="src/themes.css" />
+    <link rel="preload" href="assets/fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/Nunito.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class="app-booting">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <img src="assets/chibi/112901.png?v=crop1" alt="" />
+          </div>
+          <div class="brand-copy">
+            <h1>Team Trials <span>Builder</span></h1>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="stat-pill" title="Released characters you have marked as owned">
+            <span class="stat-dot owned"></span>
+            <span class="stat-label">Owned</span>
+            <strong id="ownedCount">0</strong>
+            <span class="stat-total" id="ownedTotal">/ 0</span>
+          </div>
+
+          <button class="server-btn" id="serverBtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Server">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M3.5 12h17M12 3.2c2.4 2.5 3.8 5.6 3.8 8.8s-1.4 6.3-3.8 8.8M12 3.2C9.6 5.7 8.2 8.8 8.2 12s1.4 6.3 3.8 8.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span id="serverLabel">Global</span>
+            <svg class="server-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+
+          <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Color theme" title="Color theme">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".9" fill="currentColor"/>
+              <circle cx="17.5" cy="10.5" r=".9" fill="currentColor"/>
+              <circle cx="8.5" cy="7.5" r=".9" fill="currentColor"/>
+              <circle cx="6.5" cy="12.5" r=".9" fill="currentColor"/>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.7 0-.4-.1-.7-.4-1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-5.5-4.5-10-10-10Z"/>
+            </svg>
+            <span class="theme-dot" id="themeDot"></span>
+          </button>
+
+          <button class="icon-btn gear-btn" id="gearBtn" type="button" aria-label="Settings and info" title="Settings and info" aria-haspopup="dialog" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2"/>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.35a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.65 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.65h.09A1.7 1.7 0 0 0 10.12 3.09V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.65a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.35 9v.09A1.7 1.7 0 0 0 20.91 10.12H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <button class="collection-fab" id="toggleCollection" type="button" aria-label="Show collection" title="Show collection" aria-expanded="true">
+      <span class="fab-emblem" aria-hidden="true"></span>
+    </button>
+
+    <div class="workspace">
+      <!-- Permanent / slide-in collection panel -->
+      <aside class="collection-panel" id="collectionPanel" aria-label="Character collection">
+        <div class="panel-head">
+          <div class="panel-title-row">
+            <div>
+              <h2>Collection</h2>
+              <p>
+                <span id="panelOwned">0</span> owned ·
+                <span id="releasedCount">0</span> released ·
+                <span id="upcomingCount">0</span> upcoming
+              </p>
+            </div>
+            <div class="panel-head-actions">
+              <button class="icon-btn icon-btn-dark" id="collectionLayoutBtn" type="button" aria-label="Collection layout">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="7" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              </button>
+              <button class="icon-btn icon-btn-dark" id="closeCollection" type="button" aria-label="Hide collection">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <input id="collectionSearch" type="search" placeholder="Search characters" autocomplete="off" spellcheck="false" />
+            <kbd>/</kbd>
+          </label>
+
+          <div class="filter-row">
+            <div class="segmented" id="collectionFilters" role="tablist" aria-label="Collection filter">
+              <button type="button" data-filter="all" class="active">All</button>
+              <button type="button" data-filter="owned">Owned</button>
+              <button type="button" data-filter="upcoming">Upcoming</button>
+            </div>
+          </div>
+
+          <div class="filter-row filter-row-tools">
+            <button class="filter-btn" id="collectionFilterBtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Filter by surface, distance, and minimum aptitude">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>Filter</span>
+            </button>
+            <div class="sort-controls">
+              <label class="sort-select">
+                <span>Sort</span>
+                <select id="collectionSort" aria-label="Sort collection">
+                  <option value="release">Release date</option>
+                  <option value="name">Name</option>
+                  <option value="id">Game ID</option>
+                </select>
+              </label>
+              <button class="sort-dir" id="collectionSortDir" type="button" aria-label="Sort ascending" title="Sort ascending">↑</button>
+            </div>
+          </div>
+          <label class="setting-toggle collection-placed-toggle">
+            <span>Hide placed</span>
+            <input id="collectionHidePlaced" type="checkbox" checked />
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="panel-body">
+          <div class="collection-grid" id="collectionGrid"></div>
+          <p class="empty-note" id="collectionEmpty" hidden>No characters match that search.</p>
+        </div>
+      </aside>
+
+      <div class="panel-resizer" id="panelResizer" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize the collection"></div>
+
+      <main class="stage">
+        <div class="stage-head">
+          <div class="stage-title">
+            <h2>Your lineup</h2>
+            <p>Drag and drop an uma from the collection, or click on a slot.</p>
+          </div>
+          <div class="stage-meta">
+            <button class="btn btn-ghost btn-small meta-export" id="exportBtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Export lineup as PNG">Export</button>
+            <button class="btn btn-ghost btn-small meta-clear" id="clearTeam" type="button">
+              <svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1.5 1.5 0 0 1-1.5 1.4h-7A1.5 1.5 0 0 1 7 20L6 7m4 4v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div class="placement-bar" id="placementBar" hidden>
+          <div class="placement-art" id="placementArt"></div>
+          <div class="placement-copy">
+            <strong id="placementName">Placing…</strong>
+            <span id="placementHint">Choose a running strategy, then click a slot.</span>
+          </div>
+          <div class="placement-pos-wrap">
+            <span class="placement-pos-label">Strategy</span>
+            <div class="placement-positions" id="placementPositions" role="group" aria-label="Running strategy"></div>
+          </div>
+          <button class="icon-btn icon-btn-dark" id="cancelPlacement" type="button" aria-label="Cancel placement">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <div class="lineup-warning" id="lineupWarning" hidden></div>
+
+        <div class="board-scroll">
+          <div class="board" id="board" aria-label="Team Trials board"></div>
+        </div>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <p>
+        <span data-i18n-html="footer.credit">Uma Musume: Pretty Derby and all related characters, artwork, and game assets © Cygames, Inc. Character data and artwork from GameTora. Not affiliated with Cygames or GameTora.</span>
+        <a class="footer-feedback" id="footerFeedback" href="https://github.com/" target="_blank" rel="noreferrer">Feedback</a>
+      </p>
+    </footer>
+
+    <div class="scrim" id="scrim" hidden></div>
+
+    <!-- Running-strategy chooser (button popover, no dropdown) -->
+    <div class="position-popover" id="positionPopover" hidden role="dialog" aria-label="Running strategy">
+      <div class="position-popover-head">
+        <span>Running strategy</span>
+        <button class="icon-btn icon-btn-dark position-close" id="closePositionPopover" type="button" aria-label="Close strategy chooser">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="position-options" id="positionOptions"></div>
+    </div>
+
+    <!-- Color theme chooser -->
+    <div class="position-popover theme-popover" id="themePopover" hidden role="dialog" aria-label="Color theme">
+      <div class="position-popover-head">
+        <span>Theme</span>
+        <button class="icon-btn icon-btn-dark position-close" id="closeThemePopover" type="button" aria-label="Close theme chooser">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="theme-options" id="themeOptions"></div>
+      <label class="setting-toggle theme-colorblind">
+        <span>Colorblind mode</span>
+        <input id="colorblindToggleTheme" type="checkbox" />
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+    </div>
+
+    <!-- Settings and info -->
+    <div class="position-popover gear-popover" id="gearPopover" hidden role="dialog" aria-label="Settings and info">
+      <div class="gear-head">
+        <div class="gear-tabs" role="tablist" aria-label="Settings and info">
+          <button type="button" data-gear-tab="settings" class="active" role="tab" aria-selected="true">Settings</button>
+          <button type="button" data-gear-tab="about" role="tab" aria-selected="false">About</button>
+          <button type="button" data-gear-tab="changelog" role="tab" aria-selected="false">Changelog</button>
+        </div>
+        <button class="icon-btn icon-btn-dark position-close" id="closeGear" type="button" aria-label="Close settings and info">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="gear-panel gear-settings" data-gear-panel="settings">
+        <label class="pref-select">
+          <span>Language</span>
+          <select id="languageSelect" data-i18n-ignore>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+            <option value="zh">中文（繁體）</option>
+            <option value="ko">한국어</option>
+          </select>
+        </label>
+        <label class="pref-select">
+          <span>Chibi artworks</span>
+          <select id="artModeSelect">
+            <option value="lineup">Lineup only</option>
+            <option value="all">Everywhere</option>
+            <option value="none">Nowhere</option>
+          </select>
+        </label>
+        <label class="pref-select">
+          <span>Action messages</span>
+          <select id="toastModeSelect">
+            <option value="bottom">Bottom</option>
+            <option value="top">Top</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label class="setting-toggle">
+          <span>Strategy overlap warnings</span>
+          <input id="warningsToggle" type="checkbox" />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+        <label class="setting-toggle">
+          <span>Colorblind mode</span>
+          <input id="colorblindToggle" type="checkbox" />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+        <label class="pref-select">
+          <span>Collection layout</span>
+          <select id="collectionLayoutSelect">
+            <option value="side">Side by side</option>
+            <option value="overlay">On top</option>
+          </select>
+        </label>
+        <button class="link-btn" id="showTourBtn" type="button">Show tutorial</button>
+        <div class="settings-reset">
+          <span>Your roster and team are stored only in this browser.</span>
+          <button class="link-btn danger" id="resetAll" type="button">Reset all saved data</button>
+        </div>
+      </div>
+
+      <div class="gear-panel gear-about" data-gear-panel="about" hidden>
+        <div class="about-hero">
+          <span class="about-kicker">About</span>
+          <h3>Team Trials Builder</h3>
+          <p data-i18n-html="about.hero">A player-made planner for Team Trials in <b>Uma Musume: Pretty Derby</b>, with Global, Japan, Korea, and Taiwan release data.</p>
+        </div>
+
+        <div class="about-meta">
+          <div><span>Data updated</span><b id="helpSnapshot">—</b></div>
+          <div><span>Saved</span><b>In this browser</b></div>
+        </div>
+
+        <div class="about-grid">
+          <section class="about-card">
+            <h4>What this is</h4>
+            <p>A fan-made lineup planner. No account and no tracking — your roster, team, and settings stay in this browser.</p>
+          </section>
+          <section class="about-card">
+            <h4>Data & artwork</h4>
+            <p data-i18n-html="about.data">Release dates, character data, and artwork come from <a href="https://gametora.com/umamusume" target="_blank" rel="noreferrer">GameTora</a>. The roster refreshes automatically every day.</p>
+          </section>
+          <section class="about-card about-feedback">
+            <h4>Feedback</h4>
+            <p>Found a bug or have an idea? Open an issue or star the project on GitHub.</p>
+            <div class="feedback-links">
+              <a id="feedbackIssues" href="https://github.com/" target="_blank" rel="noreferrer">Report a bug</a>
+              <a id="feedbackIdeas" href="https://github.com/" target="_blank" rel="noreferrer">Suggest a feature</a>
+              <a id="feedbackStar" href="https://github.com/" target="_blank" rel="noreferrer">Star on GitHub</a>
+            </div>
+          </section>
+        </div>
+
+        <div class="about-actions">
+          <button class="btn btn-ghost btn-small" id="aboutTourBtn" type="button">Replay tutorial</button>
+        </div>
+
+        <p class="gear-credit">Uma Musume: Pretty Derby and all related characters, artwork, and game assets are © Cygames, Inc. Not affiliated with Cygames or GameTora.</p>
+        <p class="gear-ai">Built by a player, with the help of AI.</p>
+      </div>
+
+      <div class="gear-panel" data-gear-panel="changelog" hidden>
+        <h3>Changelog</h3>
+        <ul class="gear-changelog">
+          <li data-i18n-html="changelog.entry"><b>Initial release</b> - Five-track Team Trials lineup planner with the full roster, twelve themes, four languages, transparent PNG export, interactive tutorial, and local saving.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Server chooser -->
+    <div class="position-popover server-popover" id="serverPopover" hidden role="dialog" aria-label="Server">
+      <div class="position-popover-head">
+        <span>Server</span>
+        <button class="icon-btn icon-btn-dark position-close" id="closeServerPopover" type="button" aria-label="Close server chooser">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="server-options" id="serverOptions"></div>
+    </div>
+
+    <!-- Aptitude filter -->
+    <div class="position-popover apt-filter-popover" id="aptFilterPopover" hidden role="dialog" aria-label="Aptitude filter">
+      <div class="position-popover-head">
+        <span>Filter</span>
+        <button class="icon-btn icon-btn-dark position-close" id="closeAptFilter" type="button" aria-label="Close filter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="apt-filter-body">
+        <div class="apt-filter-block">
+          <div class="apt-filter-block-head">
+            <span>Surface</span>
+            <div class="apt-min-select" title="Minimum surface aptitude">
+              <button class="apt-min-button" type="button" data-grade-key="surfaceGrade" aria-haspopup="listbox" aria-expanded="false" aria-label="Minimum surface aptitude">
+                <span class="apt-min-icon" id="aptSurfaceGradeIcon"></span>
+                <svg class="apt-min-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="segmented apt-segmented" id="aptSurfaceOptions" role="group" aria-label="Surface"></div>
+        </div>
+        <div class="apt-filter-block">
+          <div class="apt-filter-block-head">
+            <span>Distance</span>
+            <div class="apt-min-select" title="Minimum distance aptitude">
+              <button class="apt-min-button" type="button" data-grade-key="distanceGrade" aria-haspopup="listbox" aria-expanded="false" aria-label="Minimum distance aptitude">
+                <span class="apt-min-icon" id="aptDistanceGradeIcon"></span>
+                <svg class="apt-min-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="segmented apt-segmented" id="aptDistanceOptions" role="group" aria-label="Distance"></div>
+        </div>
+        <div class="apt-filter-block">
+          <div class="apt-filter-block-head">
+            <span>Strategy</span>
+            <div class="apt-min-select" title="Minimum strategy aptitude">
+              <button class="apt-min-button" type="button" data-grade-key="strategyGrade" aria-haspopup="listbox" aria-expanded="false" aria-label="Minimum strategy aptitude">
+                <span class="apt-min-icon" id="aptStrategyGradeIcon"></span>
+                <svg class="apt-min-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="segmented apt-segmented" id="aptStrategyOptions" role="group" aria-label="Strategy"></div>
+        </div>
+        <div class="apt-filter-foot">
+          <span>Select one or more options per category. Each minimum applies to that category.</span>
+          <button class="link-btn" id="aptFilterReset" type="button">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grade dropdown -->
+    <div class="position-popover apt-grade-popover" id="aptGradePopover" hidden role="listbox" aria-label="Minimum aptitude">
+      <div class="apt-grade-options" id="aptGradeOptions"></div>
+    </div>
+
+    <!-- Export chooser -->
+    <div class="position-popover export-popover" id="exportPopover" hidden role="dialog" aria-label="Export lineup">
+      <div class="position-popover-head">
+        <span>Export lineup</span>
+        <button class="icon-btn icon-btn-dark position-close" id="closeExportPopover" type="button" aria-label="Close export options">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="export-options">
+        <button class="export-option" id="exportSave" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2.2A1.8 1.8 0 0 0 6.8 21h10.4a1.8 1.8 0 0 0 1.8-1.8V17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><b>Save PNG</b><em>Transparent PNG of the five tracks</em></span>
+        </button>
+        <button class="export-option" id="exportCopy" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span><b>Copy image</b><em>Transparent PNG, ready to paste</em></span>
+        </button>
+      </div>
+      <label class="setting-toggle export-apts-toggle">
+        <span>Hide aptitudes</span>
+        <input id="exportHideApts" type="checkbox" />
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+    </div>
+
+    <!-- Character picker modal -->
+    <div class="modal-layer" id="pickerLayer" hidden>
+      <div class="modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="pickerTitle">Choose a chibi</h2>
+            <p id="pickerSubtitle">Sorted by aptitude.</p>
+          </div>
+          <button class="icon-btn icon-btn-dark" id="closePicker" type="button" aria-label="Close picker">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="picker-tools">
+          <label class="search-box search-box-light">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <input id="pickerSearch" type="search" placeholder="Search characters" autocomplete="off" spellcheck="false" />
+          </label>
+          <button class="filter-btn filter-btn-picker" id="pickerFilterBtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Filter by surface, distance, and minimum aptitude">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Filter</span>
+          </button>
+          <label class="check-pill">
+            <input id="pickerOwnedOnly" type="checkbox" />
+            <span>Owned only</span>
+          </label>
+          <label class="check-pill check-upcoming" title="Include not-yet-released characters">
+            <input id="pickerShowUpcoming" type="checkbox" />
+            <span>Show upcoming</span>
+            <b id="pickerShowUpcomingCount">0</b>
+          </label>
+          <button class="btn btn-ghost btn-small" id="pickerRemove" type="button">Remove from slot</button>
+        </div>
+        <div class="picker-grid" id="pickerGrid"></div>
+        <p class="empty-note" id="pickerEmpty" hidden>No characters match.</p>
+      </div>
+    </div>
+
+    <!-- First-visit language prompt -->
+    <div class="language-layer" id="languageLayer" hidden>
+      <div class="language-card" role="dialog" aria-modal="true" aria-labelledby="languageTitle">
+        <h2 id="languageTitle">Choose your language</h2>
+        <p id="languageHint">You can change this later in Settings.</p>
+        <div class="language-options" data-i18n-ignore>
+          <button type="button" data-language="en">English</button>
+          <button type="button" data-language="ja">日本語</button>
+          <button type="button" data-language="zh">中文（繁體）</button>
+          <button type="button" data-language="ko">한국어</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- First-visit tour -->
+    <div class="tour-layer" id="tourLayer" hidden>
+      <div class="tour-spotlight" id="tourSpotlight" hidden aria-hidden="true"></div>
+      <div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+        <button class="icon-btn icon-btn-dark tour-close" id="closeTour" type="button" aria-label="Close tutorial">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+        <span class="tour-kicker" id="tourKicker">Tutorial · Step 1</span>
+        <h2 id="tourTitle">Welcome to Team Trials Builder</h2>
+        <div class="tour-body" id="tourBody"></div>
+        <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
+        <div class="tour-actions">
+          <button class="link-btn" id="tourSkip" type="button">Skip tutorial</button>
+          <div class="tour-actions-right">
+            <button class="btn btn-ghost" id="tourBack" type="button" hidden>Back</button>
+            <button class="btn btn-primary" id="tourNext" type="button">Continue</button>
+            <button class="btn btn-primary" id="tourDone" type="button" hidden>Start building</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rotate-hint" id="rotateHint" hidden>
+      <div class="rotate-card" role="dialog" aria-label="Rotate your phone">
+        <span class="rotate-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="7" y="2.5" width="10" height="19" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M17.5 8.5a6.5 6.5 0 0 1 2 4.6M20.5 9.5l-1 3.6-3.4-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div class="rotate-copy">
+          <strong>Turn your phone sideways</strong>
+          <p>The five-track board is wide. Rotate for the full lineup, or keep going in portrait.</p>
+        </div>
+        <button class="btn btn-primary btn-small" id="rotateDismiss" type="button">Continue in portrait</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="data/characters.js"></script>
+    <script src="assets/vendor/html-to-image.js"></script>
+    <script src="src/i18n.js"></script>
+    <script src="src/app.js"></script>
+  </body>
+</html>

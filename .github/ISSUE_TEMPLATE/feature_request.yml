@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest an improvement or a new idea.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. Describe the problem you want to solve.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      placeholder: It would be useful if ...
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it useful?
+      description: What would this make easier for you?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or examples
+      description: Any other way this could work, or another tool that does it well?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues first.
+          required: true
