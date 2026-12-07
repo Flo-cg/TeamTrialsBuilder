@@ -20,9 +20,25 @@ Try it at [flo-cg.github.io/TeamTrialsBuilder](https://flo-cg.github.io/TeamTria
 
 ## Quick start
 
-**Windows:** double-click **`start.bat`**. It starts a tiny local server and opens the app.
+<details>
+<summary><strong>Windows</strong></summary>
 
-You can also open **`index.html`** directly. The app is fully static, has no account system, and keeps your roster, team, and settings in your browser's `localStorage`. Only the optional updater contacts GameTora.
+Double-click **`start.bat`**.
+
+</details>
+
+<details>
+<summary><strong>Linux / macOS</strong></summary>
+
+```bash
+bash start.sh
+```
+
+`start.sh` uses Node if available and falls back to Python 3's built-in server.
+
+</details>
+
+Both start a tiny local server; Node opens the app automatically. You can also open **`index.html`** directly. The app is fully static, has no account system, and keeps your roster, team, and settings in your browser's `localStorage`. Only the optional updater contacts GameTora.
 
 ## Using it
 
@@ -39,28 +55,133 @@ Keyboard shortcuts: `/` focuses the collection, `?` opens About, and `Esc` close
 
 ## Updating the roster
 
-Run **`tools\Update roster.bat`**, or:
+<details>
+<summary><strong>Windows</strong></summary>
 
-```powershell
+Run **`tools\Update roster.bat`**.
+
+</details>
+
+<details>
+<summary><strong>Linux</strong></summary>
+
+Run:
+
+```bash
+bash tools/update-roster.sh
+```
+
+This needs **Node.js 18+** and **ImageMagick**. Install them with your distribution's package manager:
+
+| Distribution | Command |
+| --- | --- |
+| Debian / Ubuntu | `sudo apt install nodejs imagemagick` |
+| Fedora | `sudo dnf install nodejs ImageMagick` |
+| Arch Linux | `sudo pacman -S nodejs imagemagick` |
+| Alpine | `sudo apk add nodejs imagemagick` |
+
+On other distributions, install Node.js 18+ and ImageMagick with your package manager. If your distribution provides Node.js older than 18, install a current LTS release from [nodejs.org](https://nodejs.org/). If ImageMagick is missing, the roster still updates, but new chibi artwork is not cropped.
+
+</details>
+
+The full updater scripts run the scraper and then crop the chibis. The scraper fetches character pages and release dates from [GameTora](https://gametora.com/umamusume/characters), downloads new chibi and portrait artwork, and regenerates `data/characters.js` and `data/characters.json`. The crop step trims transparent padding from the chibi artwork.
+
+To run only the scraper, without cropping:
+
+```bash
 node tools/scrape.mjs
 ```
 
-The updater fetches character pages and release dates from [GameTora](https://gametora.com/umamusume/characters), downloads new chibi and portrait artwork, crops the chibis, and regenerates `data/characters.js` and `data/characters.json`. Node.js 18+ is required for updates; the app itself does not need Node.
+On Linux, you can crop afterward with `bash tools/crop-chibis.sh`. Node.js 18+ is required for updates; the app itself does not need Node.
 
-A daily update is available:
+## Automatic updates
 
-- **Windows:** double-click **`tools\Enable automatic update.bat`** to install the 23:10 Europe/Paris scheduled task.
+<details>
+<summary><strong>Windows</strong></summary>
+
+Double-click **`tools\Enable automatic update.bat`** to install the 23:10 Europe/Paris scheduled task.
+
+If the PC is off at that time, Windows may run the missed update when you next log in.
+
+To disable the task without removing it:
+
+```powershell
+Disable-ScheduledTask -TaskName "Team Trials Builder Daily Update"
+```
+
+To remove it completely:
+
+```powershell
+Unregister-ScheduledTask -TaskName "Team Trials Builder Daily Update" -Confirm:$false
+```
+
+To re-enable a task that was only disabled:
+
+```powershell
+Enable-ScheduledTask -TaskName "Team Trials Builder Daily Update"
+```
+
+If you removed the task, reinstall it with **`tools\Enable automatic update.bat`** or:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\install-daily-update.ps1
+```
+
+You can also find the task in Windows Task Scheduler under that name.
+
+</details>
+
+<details>
+<summary><strong>Linux</strong></summary>
+
+Install a silent systemd user timer:
+
+```bash
+bash tools/install-linux-update.sh
+```
+
+It runs daily at **22:10 UTC** (23:10 Paris in winter, 00:10 in summer) and catches up after login if the machine was off. No root required.
+
+Check the next run:
+
+```bash
+systemctl --user list-timers team-trials-builder-update.timer
+```
+
+View logs:
+
+```bash
+journalctl --user -u team-trials-builder-update.service -n 50 --no-pager
+```
+
+Disable or re-enable it:
+
+```bash
+systemctl --user disable --now team-trials-builder-update.timer
+systemctl --user enable --now team-trials-builder-update.timer
+```
+
+Remove it:
+
+```bash
+bash tools/install-linux-update.sh --remove
+```
+
+For systems without systemd, schedule `bash tools/update-roster.sh` with cron instead. Make sure `node` and ImageMagick are on the PATH used by the scheduler.
+
+</details>
 
 ## Files
 
 ```text
 index.html                app shell
-start.bat                 local launcher
+start.bat                 Windows launcher
+start.sh                  Linux/macOS launcher
 src/                      app logic, styles, themes, translations
 data/                     generated roster data
 assets/                   chibi art, portraits, fonts, icons, export library
 docs/                     screenshot, reference images, third-party notices
-tools/                    GameTora updater, batch helpers, artwork tools
+tools/                    GameTora updater, shell/batch helpers, artwork tools
 ```
 
 ## Data, credits, and legal
@@ -75,7 +196,21 @@ The project code is released under the **MIT License**. Third-party artwork, gam
 
 ## Troubleshooting
 
-- **Port 8765 already in use:** `start.bat` reuses the existing server. To use another port, run `set PORT=9000 && node tools/serve.mjs`.
+<details>
+<summary><strong>Windows</strong></summary>
+
+- **Port 8765 already in use:** `start.bat` reuses the existing server. To use another port, run `set PORT=9000 && node tools\serve.mjs`.
 - **“Data file missing”:** run `tools\Update roster.bat` once so `data/characters.js` exists.
+
+</details>
+
+<details>
+<summary><strong>Linux / macOS</strong></summary>
+
+- **Port 8765 already in use:** with Node, `start.sh` reuses the existing server. To use another port, run `PORT=9000 bash start.sh`.
+- **“Data file missing”:** run `bash tools/update-roster.sh` once so `data/characters.js` exists.
+
+</details>
+
 - **Reset everything:** gear menu → Settings → **Reset all saved data**.
 - **Collection closed:** use the round **Collection** button on the left.

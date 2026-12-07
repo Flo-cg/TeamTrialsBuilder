@@ -82,6 +82,20 @@
   const GRADE_POINTS = { S: 8, A: 7, B: 6, C: 5, D: 4, E: 3, F: 2, G: 1 };
   const STORAGE_KEY = "uma-tt-builder.v1";
   const LANGUAGE_KEY = "uma-tt-language";
+  const PANEL_SPEED_DEFAULT = 300;
+
+  function normalizePanelSpeed(value) {
+    if (value === undefined || value === null || value === "") {
+      return PANEL_SPEED_DEFAULT;
+    }
+    const n = Number(value);
+    if (!Number.isFinite(n)) return PANEL_SPEED_DEFAULT;
+    if (n <= 0) return 0;
+    if (n <= 150) return 150;
+    if (n <= 450) return 300;
+    return 500;
+  }
+
   const LANGUAGES = window.UMA_LANGUAGES || [];
   // Set this for a custom domain or another host. On GitHub Pages it is
   // detected automatically.
@@ -357,6 +371,7 @@
   const gearBtn = $("gearBtn");
   const gearPopover = $("gearPopover");
   const artModeSelect = $("artModeSelect");
+  const panelSpeedSelect = $("panelSpeedSelect");
   const exportBtn = $("exportBtn");
   const exportPopover = $("exportPopover");
   const exportSave = $("exportSave");
@@ -366,6 +381,7 @@
   const pickerGrid = $("pickerGrid");
   const pickerSearch = $("pickerSearch");
   const pickerOwnedOnly = $("pickerOwnedOnly");
+  const pickerHidePlaced = $("pickerHidePlaced");
   const pickerRemove = $("pickerRemove");
   const pickerEmpty = $("pickerEmpty");
   const pickerTitle = $("pickerTitle");
@@ -674,14 +690,19 @@
       : t("{server} release TBA", { server: server.label });
   }
 
-  function placementMap() {
-    const map = new Map();
+  function lineupPlacement() {
+    const ids = new Set();
+    const keys = new Set();
     for (const track of TRACKS) {
-      state.team[track.key].forEach((entry, index) => {
-        if (entry?.id != null) map.set(entry.id, { track, index });
+      state.team[track.key].forEach((entry) => {
+        if (entry?.id == null) return;
+        const c = byId.get(entry.id);
+        if (!c) return;
+        ids.add(entry.id);
+        keys.add(characterKey(c));
       });
     }
-    return map;
+    return { ids, keys };
   }
 
   function placedCount() {
@@ -1178,6 +1199,10 @@
     )
       ? saved.ui.collectionLayout
       : defaultCollectionLayout();
+    const savedPanelSpeed =
+      saved.ui?.animatePanel === false
+        ? 0
+        : normalizePanelSpeed(saved.ui?.panelSpeed);
 
     return {
       owned,
@@ -1197,6 +1222,7 @@
         server: savedServer,
         aptFilter: normalizeAptFilter(saved.ui?.aptFilter),
         collectionLayout: savedLayout,
+        panelSpeed: savedPanelSpeed,
         sidebarWidth: clampSidebarWidth(saved.ui?.sidebarWidth),
         overlayWidth: clampOverlayWidth(saved.ui?.overlayWidth),
         warnings:
@@ -1241,6 +1267,7 @@
             server: state.ui.server,
             aptFilter: state.ui.aptFilter,
             collectionLayout: state.ui.collectionLayout,
+            panelSpeed: state.ui.panelSpeed,
             sidebarWidth: state.ui.sidebarWidth,
             overlayWidth: state.ui.overlayWidth,
             warnings: state.ui.warnings,
@@ -1276,6 +1303,8 @@
     );
   }
 
+  let lastCollectionColumns = 0;
+
   function updateCollectionColumns() {
     const panelWidth = Math.min(activeCollectionWidth(), window.innerWidth);
     let columns = 1;
@@ -1287,6 +1316,8 @@
       if (panelWidth >= 650) columns = 3;
       else if (panelWidth >= 440) columns = 2;
     }
+    if (columns === lastCollectionColumns) return;
+    lastCollectionColumns = columns;
     document.documentElement.style.setProperty(
       "--collection-columns",
       String(columns),
@@ -1296,6 +1327,7 @@
   let fabPositionFrame = 0;
   let fabTrackFrame = 0;
   let fabTrackUntil = 0;
+  let sidebarAnimTimer = 0;
 
   function positionCollectionFab() {
     const track = boardEl?.querySelector(".track");
@@ -1352,8 +1384,132 @@
     return next;
   }
 
-  function applySidebar() {
+  let panelSnapTimer = 0;
+  let panelSnapFrame = 0;
+  let panelSnapActive = false;
+
+  function setSidebarAnimating(duration) {
+    document.body.classList.add("sidebar-animating");
+    if (sidebarAnimTimer) clearTimeout(sidebarAnimTimer);
+    sidebarAnimTimer = setTimeout(() => {
+      sidebarAnimTimer = 0;
+      document.body.classList.remove("sidebar-animating");
+    }, duration);
+  }
+
+  function finishPanelSnap() {
+    if (panelSnapTimer) {
+      clearTimeout(panelSnapTimer);
+      panelSnapTimer = 0;
+    }
+    if (panelSnapFrame) {
+      cancelAnimationFrame(panelSnapFrame);
+      panelSnapFrame = 0;
+    }
+    if (!panelSnapActive) return;
+    panelSnapActive = false;
+    collectionPanel.removeAttribute("style");
+    document.body.classList.remove("panel-snapping");
+    scheduleCollectionFabPosition();
+  }
+
+  function setPanelFixed(rect) {
+    const panel = collectionPanel;
+    panel.style.position = "fixed";
+    panel.style.left = `${rect.left}px`;
+    panel.style.top = `${rect.top}px`;
+    panel.style.width = `${rect.width}px`;
+    panel.style.height = `${rect.height}px`;
+    panel.style.margin = "0";
+    panel.style.zIndex = "55";
+    panel.style.transition = "none";
+    panel.style.visibility = "visible";
+    panel.style.pointerEvents = "none";
+    panel.style.opacity = "1";
+    panel.style.transform = "translateX(0)";
+  }
+
+  function preparePanelMeasure() {
+    const panel = collectionPanel;
+    panel.style.transition = "none";
+    panel.style.transform = "none";
+    panel.style.opacity = "1";
+    panel.style.visibility = "visible";
+    panel.style.pointerEvents = "none";
+  }
+
+  function startPanelSnap(rect, opening, duration) {
+    const panel = collectionPanel;
+    const offX = -(rect.left + rect.width + 32);
+    const slideMs = Math.max(60, duration);
+    panelSnapActive = true;
+
+    if (opening) {
+      panel.style.transform = `translateX(${offX}px)`;
+    }
+
+    panelSnapFrame = requestAnimationFrame(() => {
+      panelSnapFrame = requestAnimationFrame(() => {
+        panelSnapFrame = 0;
+        if (!panelSnapActive) return;
+        panel.style.transition = `transform ${slideMs}ms cubic-bezier(0.22, 0.9, 0.28, 1)`;
+        if (opening) {
+          panel.style.transform = "translateX(0)";
+        } else {
+          panel.style.transform = `translateX(${offX}px)`;
+        }
+      });
+    });
+
+    panelSnapTimer = setTimeout(() => {
+      panelSnapTimer = 0;
+      if (!panelSnapActive) return;
+      panelSnapActive = false;
+      panel.removeAttribute("style");
+      document.body.classList.remove("panel-snapping");
+      scheduleCollectionFabPosition();
+    }, slideMs + 90);
+  }
+
+  function applySidebar({ animate = false } = {}) {
+    finishPanelSnap();
     const overlay = state.ui.collectionLayout === "overlay";
+    const animations = state.ui.panelSpeed > 0;
+    const slideMs = state.ui.panelSpeed;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const snap =
+      animate &&
+      animations &&
+      !overlay &&
+      desktopMq.matches &&
+      !reduceMotion &&
+      !tourActive;
+    const opening = sidebarOpen;
+    let snapRect = null;
+
+    if (animations) {
+      setSidebarAnimating(
+        snap ? slideMs + 100 : Math.max(260, slideMs + 60),
+      );
+    } else {
+      if (sidebarAnimTimer) {
+        clearTimeout(sidebarAnimTimer);
+        sidebarAnimTimer = 0;
+      }
+      document.body.classList.remove("sidebar-animating");
+    }
+
+    if (snap) {
+      document.body.classList.add("panel-snapping");
+      if (!opening) {
+        preparePanelMeasure();
+        snapRect = collectionPanel.getBoundingClientRect();
+        setPanelFixed(snapRect);
+      }
+    }
+
     document.body.classList.toggle("sidebar-open", sidebarOpen);
     document.body.classList.toggle("sidebar-closed", !sidebarOpen);
     collectionPanel.setAttribute("aria-hidden", String(!sidebarOpen));
@@ -1368,7 +1524,10 @@
       : t("Show collection");
 
     if (overlay) {
-      if (sidebarOpen) {
+      if (!animations) {
+        scrim.classList.toggle("show", sidebarOpen);
+        scrim.hidden = !sidebarOpen;
+      } else if (sidebarOpen) {
         scrim.hidden = false;
         requestAnimationFrame(() => {
           scrim.classList.toggle("show", sidebarOpen);
@@ -1379,28 +1538,43 @@
           if (!sidebarOpen && !scrim.classList.contains("show")) {
             scrim.hidden = true;
           }
-        }, 240);
+        }, slideMs + 40);
       }
     } else {
       scrim.classList.remove("show");
       scrim.hidden = true;
     }
     syncScrollLock();
-    trackCollectionFabPosition();
+
+    if (snap) {
+      if (opening) {
+        preparePanelMeasure();
+        snapRect = collectionPanel.getBoundingClientRect();
+        setPanelFixed(snapRect);
+      }
+      startPanelSnap(snapRect, opening, slideMs);
+      document.body.classList.remove("app-booting");
+      scheduleCollectionFabPosition();
+    } else if (!animations) {
+      document.body.classList.remove("app-booting");
+      scheduleCollectionFabPosition();
+    } else {
+      trackCollectionFabPosition(Math.max(260, slideMs + 80));
+    }
   }
 
   function toggleSidebar() {
     if (!sidebarOpen) lastFocused = document.activeElement;
     sidebarOpen = !sidebarOpen;
-    applySidebar();
+    applySidebar({ animate: true });
   }
 
-  function openSidebar({ focusSearch = true } = {}) {
+  function openSidebar({ focusSearch = true, animate = true } = {}) {
     const wasOpen = sidebarOpen;
     if (!wasOpen) {
       lastFocused = document.activeElement;
       sidebarOpen = true;
-      applySidebar();
+      applySidebar({ animate });
     }
     if (focusSearch) {
       const delay =
@@ -1409,10 +1583,10 @@
     }
   }
 
-  function closeSidebar({ restoreFocus = false } = {}) {
+  function closeSidebar({ restoreFocus = false, animate = true } = {}) {
     if (!sidebarOpen) return;
     sidebarOpen = false;
-    applySidebar();
+    applySidebar({ animate });
     if (restoreFocus && lastFocused?.focus) lastFocused.focus();
   }
 
@@ -1806,6 +1980,19 @@
       collectionLayoutSelect.value =
         state.ui.collectionLayout === "overlay" ? "overlay" : "side";
     }
+    if (panelSpeedSelect) {
+      panelSpeedSelect.value = String(state.ui.panelSpeed);
+    }
+  }
+
+  function applyPanelAnimationSettings() {
+    const enabled = state.ui.panelSpeed > 0;
+    document.documentElement.style.setProperty(
+      "--panel-slide",
+      `${state.ui.panelSpeed}ms`,
+    );
+    document.body.classList.toggle("panel-animation-off", !enabled);
+    if (!enabled) finishPanelSnap();
   }
 
   function closeGear() {
@@ -2641,15 +2828,18 @@
       </div>`;
   }
 
-  function cardHtml(c, placed = false) {
+  function cardHtml(c, { placed = false, sameCharacter = false } = {}) {
     const owned = state.owned.has(c.id);
     const outfit = outfitOf(c);
     const stars = "★".repeat(Math.max(1, Math.min(3, c.rarity || 3)));
     const selected = selectedId === c.id;
     const inUpcomingTab = state.ui.filter === "upcoming";
     const showPlaced =
-      placed && (state.ui.filter === "owned" || state.ui.filter === "all");
+      sameCharacter &&
+      (state.ui.filter === "owned" || state.ui.filter === "all");
     const placedInLineup = placed && !inUpcomingTab;
+    const alternatePlaced =
+      sameCharacter && !placedInLineup && !inUpcomingTab;
     const group = groupLabelOf(c);
     const upcoming = isUpcoming(c);
     const ownedClass = inUpcomingTab ? "" : owned ? " owned" : " unowned";
@@ -2662,7 +2852,11 @@
       charTitle(c),
       t("Group: {group}", { group }),
       t("{status} · Click to choose a slot, or drag to one", {
-        status: `${status}${!placedInLineup && placed ? ` · ${t("Already in the lineup")}` : ""}`,
+        status: `${status}${
+          alternatePlaced
+            ? ` · ${t("Another outfit is in your lineup")}`
+            : ""
+        }`,
       }),
     ].join("\n\n");
 
@@ -2705,17 +2899,26 @@
 
   function renderCollectionGrid() {
     const matching = matchingCollection();
-    const placed = placementMap();
+    const placement = lineupPlacement();
     const sorted = sortCollection(matching);
     const canHidePlaced =
       state.ui.filter === "owned" || state.ui.filter === "all";
     const hidingPlaced = state.ui.hidePlaced && canHidePlaced;
+    const rows = sorted.map((c) => {
+      const sameCharacter = placement.keys.has(characterKey(c));
+      return { c, placed: placement.ids.has(c.id), sameCharacter };
+    });
     const visible = hidingPlaced
-      ? sorted.filter((c) => !placed.has(c.id))
-      : sorted;
+      ? rows.filter((row) => !row.sameCharacter)
+      : rows;
 
     collectionGrid.innerHTML = visible
-      .map((c) => cardHtml(c, placed.has(c.id)))
+      .map((row) =>
+        cardHtml(row.c, {
+          placed: row.placed,
+          sameCharacter: row.sameCharacter,
+        }),
+      )
       .join("");
     collectionEmpty.hidden = visible.length > 0;
 
@@ -2759,22 +2962,51 @@
     if (collectionHidePlaced) {
       collectionHidePlaced.checked = !!state.ui.hidePlaced;
     }
+    if (pickerHidePlaced) {
+      pickerHidePlaced.checked = !!state.ui.hidePlaced;
+    }
+  }
+
+  function setHidePlaced(value) {
+    state.ui.hidePlaced = !!value;
+    persist();
+    syncHidePlaced();
+    renderCollectionGrid();
+    if (!pickerLayer.hidden) renderPicker();
   }
 
   /* ------------------------------------------------------------------ */
   /* picker                                                             */
   /* ------------------------------------------------------------------ */
 
-  function pickerList() {
-    if (!pickerCtx) return [];
+  function pickerCurrentId() {
+    if (!pickerCtx) return null;
+    return state.team[pickerCtx.trackKey]?.[pickerCtx.index]?.id ?? null;
+  }
+
+  function pickerList(
+    placement = lineupPlacement(),
+    currentId = pickerCurrentId(),
+  ) {
+    if (!pickerCtx) return { rows: [], hiddenByPlaced: 0 };
     const track = TRACK_BY_KEY[pickerCtx.trackKey];
     const query = norm(pickerSearch.value);
+    let hiddenByPlaced = 0;
 
     let list = DATA.characters.filter((c) => {
       if (!state.ui.showUpcoming && isUpcoming(c)) return false;
       if (pickerOwnedOnly.checked && !state.owned.has(c.id)) return false;
       if (!matchesAptFilter(c, pickerAptFilter)) return false;
       if (!matchesSearch(c, query)) return false;
+      if (!state.ui.hidePlaced || c.id === currentId) return true;
+      const key = characterKey(c);
+      if (
+        placement.ids.has(c.id) ||
+        (key && placement.keys.has(key))
+      ) {
+        hiddenByPlaced++;
+        return false;
+      }
       return true;
     });
 
@@ -2787,7 +3019,7 @@
       return a.id - b.id;
     });
 
-    return list.map((c) => ({ char: c }));
+    return { rows: list.map((c) => ({ char: c })), hiddenByPlaced };
   }
 
   function pickAptsHtml(c, track) {
@@ -2809,19 +3041,40 @@
       </span>`;
   }
 
-  function pickCardHtml({ char: c }, track) {
+  function pickCardHtml(
+    { char: c },
+    track,
+    { placed = false, sameCharacter = false, current = false } = {},
+  ) {
     const grade = gradeFor(c, track);
     const owned = state.owned.has(c.id);
     const outfit = outfitOf(c);
     const upcoming = isUpcoming(c);
+    const placedHere = placed && !current;
+    const unavailable = sameCharacter && !current;
+    const note = unavailable
+      ? ` · ${
+          placedHere
+            ? t("Placed")
+            : t("Another outfit is in your lineup")
+        }`
+      : owned
+        ? ` · ${t("Owned")}`
+        : "";
 
     return `
-      <button class="pick-card ${owned ? "is-owned" : ""}${upcoming ? " upcoming" : ""}" type="button"
+      <button class="pick-card ${owned ? "is-owned" : ""}${upcoming ? " upcoming" : ""}${unavailable ? " is-placed" : ""}" type="button"
               data-pick="${c.id}"
               title="${esc(
-                `${charTitle(c)}\n\n${t("Group: {group}", { group: groupLabelOf(c) })}\n${t("{track} fit: {grade}", { track: track.label, grade })}${owned ? ` · ${t("Owned")}` : ""}`,
+                `${charTitle(c)}\n\n${t("Group: {group}", { group: groupLabelOf(c) })}\n${t("{track} fit: {grade}", { track: track.label, grade })}${note}`,
               )}">
-        ${owned ? '<span class="pick-owned-dot" aria-label="Owned"></span>' : ""}
+        ${
+          unavailable
+            ? '<span class="pick-placed-dot" aria-label="Placed"></span>'
+            : owned
+              ? '<span class="pick-owned-dot" aria-label="Owned"></span>'
+              : ""
+        }
         <span class="picker-art">
           ${pickerArt(c)}
         </span>
@@ -2834,18 +3087,33 @@
   function renderPicker() {
     if (!pickerCtx) return;
     const track = TRACK_BY_KEY[pickerCtx.trackKey];
-    const rows = pickerList();
+    const placement = lineupPlacement();
+    const currentId = pickerCurrentId();
+    const { rows, hiddenByPlaced } = pickerList(placement, currentId);
 
     pickerGrid.innerHTML = rows
-      .map((row) => pickCardHtml(row, track))
+      .map((row) => {
+        const key = characterKey(row.char);
+        return pickCardHtml(row, track, {
+          placed: placement.ids.has(row.char.id),
+          sameCharacter: !!key && placement.keys.has(key),
+          current: row.char.id === currentId,
+        });
+      })
       .join("");
     pickerEmpty.hidden = rows.length > 0;
     if (!rows.length) {
-      pickerEmpty.textContent = state.ui.showUpcoming
-        ? t("No characters match.")
-        : t(
-            "No available characters match. Tick Show upcoming to include unreleased characters.",
-          );
+      if (hiddenByPlaced) {
+        pickerEmpty.textContent = t(
+          "All matching umas are in your lineup.",
+        );
+      } else if (state.ui.showUpcoming) {
+        pickerEmpty.textContent = t("No characters match.");
+      } else {
+        pickerEmpty.textContent = t(
+          "No available characters match. Tick Show upcoming to include unreleased characters.",
+        );
+      }
     }
     translateDom(pickerGrid);
   }
@@ -3552,6 +3820,15 @@
     });
   }
 
+  if (panelSpeedSelect) {
+    panelSpeedSelect.addEventListener("change", () => {
+      state.ui.panelSpeed = normalizePanelSpeed(panelSpeedSelect.value);
+      persist();
+      applyPanelAnimationSettings();
+      syncSettingsControls();
+    });
+  }
+
   warningsToggle.addEventListener("change", () => {
     setWarnings(warningsToggle.checked);
   });
@@ -3614,11 +3891,26 @@
     e.preventDefault();
     const startX = e.clientX;
     const startWidth = activeCollectionWidth();
+    let targetX = e.clientX;
+    let frame = 0;
     document.body.classList.add("panel-resizing");
-    const move = (ev) => {
-      applySidebarWidth(startWidth + ev.clientX - startX);
+    const apply = () => {
+      frame = 0;
+      applySidebarWidth(startWidth + targetX - startX);
     };
-    const finish = () => {
+    const move = (ev) => {
+      targetX = ev.clientX;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    const finish = (ev) => {
+      if (ev?.type === "pointerup" && Number.isFinite(ev.clientX)) {
+        targetX = ev.clientX;
+      }
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      applySidebarWidth(startWidth + targetX - startX);
       document.body.classList.remove("panel-resizing");
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
@@ -3852,6 +4144,7 @@
       server: "en",
       aptFilter: { ...DEFAULT_APT_FILTER },
       collectionLayout: defaultCollectionLayout(),
+      panelSpeed: PANEL_SPEED_DEFAULT,
       sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
       overlayWidth: OVERLAY_DEFAULT_WIDTH,
       warnings: true,
@@ -3877,6 +4170,7 @@
     syncFilterButtons();
     syncSortControls();
     syncHidePlaced();
+    applyPanelAnimationSettings();
     selectedId = null;
     document.body.classList.remove("placing");
     updatePlacementBar(null);
@@ -3907,9 +4201,13 @@
 
   if (collectionHidePlaced) {
     collectionHidePlaced.addEventListener("change", () => {
-      state.ui.hidePlaced = collectionHidePlaced.checked;
-      persist();
-      renderCollectionGrid();
+      setHidePlaced(collectionHidePlaced.checked);
+    });
+  }
+
+  if (pickerHidePlaced) {
+    pickerHidePlaced.addEventListener("change", () => {
+      setHidePlaced(pickerHidePlaced.checked);
     });
   }
 
@@ -4212,6 +4510,7 @@
   /* ------------------------------------------------------------------ */
 
   const languageChosen = initLanguage();
+  applyPanelAnimationSettings();
   applyTheme(currentThemeId());
   applyColorblind(
     document.documentElement.getAttribute("data-colorblind") === "true",

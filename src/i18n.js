@@ -178,7 +178,6 @@
     "<p>A player-made planner for Team Trials in <b>Uma Musume: Pretty Derby</b>, with Global, Japan, Korea, and Taiwan release data.</p>": "<p><b>ウマ娘 プリティーダービー</b>のチームトライアル向けに作られたファン制作の編成プランナーです。グローバル・日本・韓国・台湾の実装データに対応しています。</p>",
     "A fan-made lineup planner. No account and no tracking — your roster, team, and settings stay in this browser.": "ファン制作の編成プランナーです。アカウントも追跡もありません。所持状況・編成・設定はこのブラウザに保存されます。",
     "<p>Release dates, character data, and artwork come from <a href=\"https://gametora.com/umamusume\" target=\"_blank\" rel=\"noreferrer\">GameTora</a>. The roster refreshes automatically every day.</p>": "<p>実装日・キャラクターデータ・画像は<a href=\"https://gametora.com/umamusume\" target=\"_blank\" rel=\"noreferrer\">GameTora</a>から取得しています。名簿は毎日自動で更新されます。</p>",
-    "Found a bug or have an idea? Open an issue or star the project on GitHub.": "不具合やアイデアがあれば、GitHubでIssueを作成するか、スターを付けてください。",
     "Uma Musume: Pretty Derby and all related characters, artwork, and game assets are © Cygames, Inc. Not affiliated with Cygames or GameTora.": "ウマ娘 プリティーダービーおよび関連するキャラクター・画像・ゲーム素材は © Cygames, Inc. に帰属します。Cygames および GameTora とは提携していません。",
     "<p>Uma Musume: Pretty Derby and all related characters, artwork, and game assets © Cygames, Inc. Character data and artwork from GameTora. Not affiliated with Cygames or GameTora.</p>": "<p>ウマ娘 プリティーダービーおよび関連するキャラクター・画像・ゲーム素材は © Cygames, Inc. に帰属します。キャラクターデータと画像は GameTora から取得しています。Cygames および GameTora とは提携していません。</p>",
     "<b>Initial release</b> - Five-track Team Trials lineup planner with the full roster, twelve themes, transparent PNG export, interactive tutorial, and local saving.": "<b>初回リリース</b> - 全キャラクター名簿、12テーマ、4言語対応、透明PNG書き出し、チュートリアル、ローカル保存を備えた5コースのチームトライアル編成プランナー。",
@@ -358,7 +357,6 @@
     "<p>A player-made planner for Team Trials in <b>Uma Musume: Pretty Derby</b>, with Global, Japan, Korea, and Taiwan release data.</p>": "<p>為<b>賽馬娘 Pretty Derby</b>的隊伍試煉製作的玩家編成規劃工具，支援全球、日本、韓國與台灣的推出資料。</p>",
     "A fan-made lineup planner. No account and no tracking — your roster, team, and settings stay in this browser.": "玩家製作的編成規劃工具。無帳號、無追蹤，名冊、編成與設定都只儲存在此瀏覽器。",
     "<p>Release dates, character data, and artwork come from <a href=\"https://gametora.com/umamusume\" target=\"_blank\" rel=\"noreferrer\">GameTora</a>. The roster refreshes automatically every day.</p>": "<p>推出日期、角色資料與圖片來自<a href=\"https://gametora.com/umamusume\" target=\"_blank\" rel=\"noreferrer\">GameTora</a>。名冊每天自動更新。</p>",
-    "Found a bug or have an idea? Open an issue or star the project on GitHub.": "發現問題或有想法？歡迎在 GitHub 開啟 Issue 或為專案按星。",
     "Uma Musume: Pretty Derby and all related characters, artwork, and game assets are © Cygames, Inc. Not affiliated with Cygames or GameTora.": "賽馬娘 Pretty Derby 及相關角色、圖片與遊戲素材皆為 © Cygames, Inc. 所有。與 Cygames 及 GameTora 無關。",
     "<p>Uma Musume: Pretty Derby and all related characters, artwork, and game assets © Cygames, Inc. Character data and artwork from GameTora. Not affiliated with Cygames or GameTora.</p>": "<p>賽馬娘 Pretty Derby 及相關角色、圖片與遊戲素材皆為 © Cygames, Inc. 所有。角色資料與圖片來自 GameTora。與 Cygames 及 GameTora 無關。</p>",
     "<b>Initial release</b> - Five-track Team Trials lineup planner with the full roster, twelve themes, transparent PNG export, interactive tutorial, and local saving.": "<b>首次推出</b> - 包含完整角色名冊、12 種主題、四種語言、透明 PNG 匯出、互動教學與本機儲存的五賽道隊伍試煉編成工具。",
@@ -538,7 +536,6 @@
     "<p>A player-made planner for Team Trials in <b>Uma Musume: Pretty Derby</b>, with Global, Japan, Korea, and Taiwan release data.</p>": "<p><b>우마무스메 프리티 더비</b> 팀 트라이얼을 위한 플레이어 제작 편성 플래너입니다. 글로벌, 일본, 한국, 대만 출시 데이터를 지원합니다.</p>",
     "A fan-made lineup planner. No account and no tracking — your roster, team, and settings stay in this browser.": "팬 제작 편성 플래너입니다. 계정과 추적이 없으며, 명단·편성·설정은 이 브라우저에만 저장됩니다.",
     "<p>Release dates, character data, and artwork come from <a href=\"https://gametora.com/umamusume\" target=\"_blank\" rel=\"noreferrer\">GameTora</a>. The roster refreshes automatically every day.</p>": "<p>출시일, 캐릭터 데이터, 이미지는 <a href=\"https://gametora.com/umamusume\" target=\"_blank\" rel=\"noreferrer\">GameTora</a>에서 가져옵니다. 명단은 매일 자동으로 갱신됩니다.</p>",
-    "Found a bug or have an idea? Open an issue or star the project on GitHub.": "버그를 발견했거나 아이디어가 있나요? GitHub에서 이슈를 열거나 스타를 눌러 주세요.",
     "Uma Musume: Pretty Derby and all related characters, artwork, and game assets are © Cygames, Inc. Not affiliated with Cygames or GameTora.": "우마무스메 프리티 더비 및 관련 캐릭터·이미지·게임 소재는 © Cygames, Inc.에 귀속됩니다. Cygames 및 GameTora와 제휴 관계가 없습니다.",
     "<p>Uma Musume: Pretty Derby and all related characters, artwork, and game assets © Cygames, Inc. Character data and artwork from GameTora. Not affiliated with Cygames or GameTora.</p>": "<p>우마무스메 프리티 더비 및 관련 캐릭터·이미지·게임 소재는 © Cygames, Inc.에 귀속됩니다. 캐릭터 데이터와 이미지는 GameTora에서 가져왔습니다. Cygames 및 GameTora와 제휴 관계가 없습니다.</p>",
     "<b>Initial release</b> - Five-track Team Trials lineup planner with the full roster, twelve themes, transparent PNG export, interactive tutorial, and local saving.": "<b>최초 출시</b> - 전체 캐릭터 명단, 12가지 테마, 4개 언어 지원, 투명 PNG 내보내기, 튜토리얼, 로컬 저장을 갖춘 5트랙 팀 트라이얼 편성 플래너.",
@@ -975,6 +972,59 @@ Object.assign(ko, {
   "Placed": "배치됨",
   "Hide placed": "배치된 캐릭터 숨기기",
   "All matching umas are in your lineup.": "조건에 맞는 우마무스가 모두 편성에 배치되어 있습니다.",
+});
+
+Object.assign(ja, {
+  "Another outfit is in your lineup": "同じウマ娘の別の衣装が編成に配置されています。",
+});
+Object.assign(zh, {
+  "Another outfit is in your lineup": "同一角色的其他服裝已在編成中。",
+});
+Object.assign(ko, {
+  "Another outfit is in your lineup": "같은 우마무스메의 다른 의상이 편성에 배치되어 있습니다.",
+});
+
+Object.assign(ja, {
+  "changelog.1.1": "<b>1.1.0</b> - Linux対応、コレクションのスライドアニメーション設定（オフ／速い／普通／遅い）、パネル開閉の改善、スロット選択時の「配置済みを隠す」、編成中のウマ娘の別衣装の非表示、コレクションのリサイズ高速化、色覚サポートを設定の最後に移動、フィードバックカードの整理。",
+});
+Object.assign(zh, {
+  "changelog.1.1": "<b>1.1.0</b> - 支援 Linux、收藏滑動動畫設定（關閉／快／普通／慢）、更順暢的面板開關、欄位選擇器的「隱藏已配置」、隱藏編成中角色的其他服裝、更快的收藏面板縮放、色盲模式移至設定最後，以及更簡潔的意見回饋卡片。",
+});
+Object.assign(ko, {
+  "changelog.1.1": "<b>1.1.0</b> - Linux 지원, 컬렉션 슬라이드 애니메이션 설정(끄기/빠르게/보통/느리게), 패널 열기/닫기 개선, 슬롯 선택기의 '배치된 캐릭터 숨기기', 편성 중인 우마무스메의 다른 의상 숨기기, 컬렉션 크기 조절 속도 개선, 색약 모드를 설정 마지막으로 이동, 피드백 카드 정리.",
+});
+
+Object.assign(ja, {
+  "Collection slide animation": "コレクションのスライドアニメーション",
+});
+Object.assign(zh, {
+  "Collection slide animation": "收藏滑動動畫",
+});
+Object.assign(ko, {
+  "Collection slide animation": "컬렉션 슬라이드 애니메이션",
+});
+
+Object.assign(ja, {
+  "Fast": "速い",
+  "Normal": "普通",
+  "Slow": "遅い",
+});
+Object.assign(zh, {
+  "Fast": "快",
+  "Normal": "普通",
+  "Slow": "慢",
+});
+Object.assign(ko, {
+  "Fast": "빠르게",
+  "Normal": "보통",
+  "Slow": "느리게",
+});
+
+Object.assign(ja, {
+});
+Object.assign(zh, {
+});
+Object.assign(ko, {
 });
 
   window.UMA_LANGUAGES = [
