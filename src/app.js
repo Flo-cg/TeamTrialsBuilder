@@ -795,18 +795,18 @@
     end: "End",
   };
   const THEME_TERMS = {
-    turf: "Turf theme",
-    gold: "Gold theme",
-    midnight: "Midnight theme",
-    violet: "Violet theme",
-    teal: "Teal theme",
-    "race-day": "Race Day theme",
-    crimson: "Scarlet theme",
-    kitasan: "Kitasan theme",
-    daylight: "Mejiro theme",
-    sakura: "Sakura theme",
-    mint: "Silk theme",
-    cap: "Monster theme",
+    turf: "Turf",
+    gold: "Gold",
+    midnight: "Midnight",
+    violet: "Violet",
+    teal: "Teal",
+    "race-day": "Race Day",
+    crimson: "Scarlet",
+    kitasan: "Kitasan",
+    daylight: "Mejiro",
+    sakura: "Sakura",
+    mint: "Silk",
+    cap: "Monster",
   };
 
   function languageMeta(id) {

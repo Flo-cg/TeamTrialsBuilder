@@ -2261,6 +2261,7 @@ body.panel-animation-off .collection-fab {
   font-size: 9.5px;
   font-weight: 900;
   letter-spacing: 0.01em;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
 }
