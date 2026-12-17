@@ -23,7 +23,7 @@ Try it at [flo-cg.github.io/TeamTrialsBuilder](https://flo-cg.github.io/TeamTria
 <details>
 <summary><strong>Windows</strong></summary>
 
-Double-click **`start.bat`**.
+Double-click **`tools\start.bat`**.
 
 </details>
 
@@ -31,10 +31,10 @@ Double-click **`start.bat`**.
 <summary><strong>Linux / macOS</strong></summary>
 
 ```bash
-bash start.sh
+bash tools/start.sh
 ```
 
-`start.sh` uses Node if available and falls back to Python 3's built-in server.
+`tools/start.sh` uses Node if available and falls back to Python 3's built-in server.
 
 </details>
 
@@ -175,13 +175,11 @@ For systems without systemd, schedule `bash tools/update-roster.sh` with cron in
 
 ```text
 index.html                app shell
-start.bat                 Windows launcher
-start.sh                  Linux/macOS launcher
 src/                      app logic, styles, themes, translations
 data/                     generated roster data
 assets/                   chibi art, portraits, fonts, icons, export library
 docs/                     screenshot, reference images, third-party notices
-tools/                    GameTora updater, shell/batch helpers, artwork tools
+tools/                    GameTora updater, start scripts, artwork tools
 ```
 
 ## Data, credits, and legal
@@ -199,7 +197,7 @@ The project code is released under the **MIT License**. Third-party artwork, gam
 <details>
 <summary><strong>Windows</strong></summary>
 
-- **Port 8765 already in use:** `start.bat` reuses the existing server. To use another port, run `set PORT=9000 && node tools\serve.mjs`.
+- **Port 8765 already in use:** `tools\start.bat` reuses the existing server. To use another port, run `set PORT=9000 && node tools\serve.mjs`.
 - **“Data file missing”:** run `tools\Update roster.bat` once so `data/characters.js` exists.
 
 </details>
@@ -207,7 +205,7 @@ The project code is released under the **MIT License**. Third-party artwork, gam
 <details>
 <summary><strong>Linux / macOS</strong></summary>
 
-- **Port 8765 already in use:** with Node, `start.sh` reuses the existing server. To use another port, run `PORT=9000 bash start.sh`.
+- **Port 8765 already in use:** with Node, `tools/start.sh` reuses the existing server. To use another port, run `PORT=9000 bash tools/start.sh`.
 - **“Data file missing”:** run `bash tools/update-roster.sh` once so `data/characters.js` exists.
 
 </details>

@@ -1,6 +1,6 @@
 /*
  * Tiny zero-dependency static server for the Team Trials Builder.
- * Usage: node tools/serve.mjs   (or start.bat / start.sh)
+ * Usage: node tools/serve.mjs   (or tools/start.bat / tools/start.sh)
  */
 
 import { createServer } from "node:http";
