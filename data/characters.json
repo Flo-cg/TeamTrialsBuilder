@@ -1,12 +1,12 @@
 {
   "meta": {
-    "scrapedAt": "2026-12-20T00:50:09.562Z",
+    "scrapedAt": "2026-12-21T01:10:24.644Z",
     "artVersion": "4970a42565",
     "source": "https://gametora.com/sitemap-0.xml",
     "server": "Global",
     "count": 276,
-    "released": 119,
-    "upcoming": 157
+    "released": 120,
+    "upcoming": 156
   },
   "characters": [
     {
@@ -4308,12 +4308,12 @@
       "version": "",
       "urlName": "108301-symboli-kris-s",
       "rarity": 3,
-      "release": null,
-      "releaseEn": null,
+      "release": "2026-12-20",
+      "releaseEn": "2026-12-20",
       "releaseJp": "2023-03-20",
       "releaseKo": "2024-07-08",
       "releaseTw": "2024-07-21",
-      "upcoming": true,
+      "upcoming": false,
       "aptitude": {
         "turf": "A",
         "dirt": "G",
