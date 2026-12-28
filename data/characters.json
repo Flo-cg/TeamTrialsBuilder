@@ -1,12 +1,12 @@
 {
   "meta": {
-    "scrapedAt": "2026-12-27T01:24:29.654Z",
+    "scrapedAt": "2026-12-28T02:03:33.325Z",
     "artVersion": "4970a42565",
     "source": "https://gametora.com/sitemap-0.xml",
     "server": "Global",
     "count": 276,
-    "released": 120,
-    "upcoming": 156
+    "released": 122,
+    "upcoming": 154
   },
   "characters": [
     {
@@ -4344,12 +4344,12 @@
       "version": "ballroom",
       "urlName": "106902-sakura-chiyono-o",
       "rarity": 3,
-      "release": null,
-      "releaseEn": null,
+      "release": "2026-12-27",
+      "releaseEn": "2026-12-27",
       "releaseJp": "2023-03-29",
       "releaseKo": "2024-07-17",
       "releaseTw": "2024-07-30",
-      "upcoming": true,
+      "upcoming": false,
       "aptitude": {
         "turf": "A",
         "dirt": "G",
@@ -4380,12 +4380,12 @@
       "version": "ballroom",
       "urlName": "107102-mejiro-ardan",
       "rarity": 3,
-      "release": null,
-      "releaseEn": null,
+      "release": "2026-12-27",
+      "releaseEn": "2026-12-27",
       "releaseJp": "2023-03-29",
       "releaseKo": "2024-07-17",
       "releaseTw": "2024-07-30",
-      "upcoming": true,
+      "upcoming": false,
       "aptitude": {
         "turf": "A",
         "dirt": "F",
@@ -7948,7 +7948,7 @@
       "releaseEn": null,
       "releaseJp": "2025-08-24",
       "releaseKo": "2026-12-13",
-      "releaseTw": null,
+      "releaseTw": "2026-12-27",
       "upcoming": true,
       "aptitude": {
         "turf": "A",
